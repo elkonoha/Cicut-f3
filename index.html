@@ -1,0 +1,2075 @@
+```html
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>JernihVid — Penjernih Video Otomatis</title>
+
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            surface: {
+              950: '#090B10',
+              900: '#0F131C',
+              800: '#161C29',
+              700: '#1E2638',
+            },
+            brand: {
+              400: '#22D3EE',
+              500: '#06B6D4',
+              600: '#0891B2',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* Pengaturan dasar mobile-first agar nyaman disentuh dan bebas scroll samping */
+    html, body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background-color: #090B10;
+      color: #F1F5F9;
+      -webkit-tap-highlight-color: transparent;
+      overscroll-behavior-y: none;
+    }
+
+    /* Custom range slider modern ala aplikasi edit HP */
+    input[type="range"].studio-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      border-radius: 9999px;
+      background: #232C3F;
+      outline: none;
+    }
+    input[type="range"].studio-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #22D3EE;
+      border: 3px solid #090B10;
+      box-shadow: 0 0 10px rgba(34, 211, 238, 0.5);
+      cursor: pointer;
+    }
+    input[type="range"].studio-slider::-moz-range-thumb {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #22D3EE;
+      border: 3px solid #090B10;
+      box-shadow: 0 0 10px rgba(34, 211, 238, 0.5);
+      cursor: pointer;
+    }
+
+    /* Slider seek video tipis */
+    input[type="range"].seek-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 5px;
+      border-radius: 9999px;
+      background: rgba(255, 255, 255, 0.2);
+      outline: none;
+    }
+    input[type="range"].seek-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #FFFFFF;
+      box-shadow: 0 1px 6px rgba(0, 0, 0, 0.6);
+      cursor: pointer;
+    }
+
+    /* Sembunyikan scrollbar horizontal pada deretan preset */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* Animasi denyut halus untuk proses analisis/ekspor */
+    @keyframes shimmerPulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.55; }
+    }
+    .animate-shimmer {
+      animation: shimmerPulse 1.6s ease-in-out infinite;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col items-center bg-surface-950 text-slate-100 selection:bg-brand-500/30">
+
+  <!-- Container Utama Mobile-First (Maksimal lebar nyaman di HP & Tablet) -->
+  <div class="w-full max-w-lg min-h-screen flex flex-col bg-surface-950 relative pb-24">
+
+    <!-- Header Aplikasi -->
+    <header class="sticky top-0 z-30 flex items-center justify-between px-4 py-3 bg-surface-950/85 backdrop-blur-md border-b border-white/5">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-brand-400 to-emerald-500 flex items-center justify-center shadow-lg shadow-brand-500/20">
+          <!-- Ikon Sparkle/Lens -->
+          <svg class="w-5 h-5 text-surface-950" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09zM18.259 8.715L18 9.75l-.259-1.035a3.375 3.375 0 00-2.455-2.456L14.25 6l1.036-.259a3.375 3.375 0 002.455-2.456L18 2.25l.259 1.035a3.375 3.375 0 002.456 2.456L21.75 6l-1.035.259a3.375 3.375 0 00-2.456 2.456z" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-base font-bold tracking-tight leading-none text-white">JernihVid</h1>
+          <p class="text-[11px] text-slate-400 mt-0.5">Penjernih Video Otomatis • Suara Asli</p>
+        </div>
+      </div>
+
+      <!-- Tombol Ganti Video (muncul setelah video dimuat) -->
+      <button id="btnChangeVideo" type="button" class="hidden items-center gap-1.5 px-3 py-2 rounded-xl bg-surface-800 hover:bg-surface-700 active:scale-95 text-xs font-medium text-slate-200 border border-white/10 transition">
+        <svg class="w-4 h-4 text-brand-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5" />
+        </svg>
+        Ganti Video
+      </button>
+    </header>
+
+    <!-- Input File Tersembunyi -->
+    <input id="videoFileInput" type="file" accept="video/*" class="hidden" />
+    <!-- Elemen Video Sumber Tersembunyi (untuk decoding frame & pass-through audio asli) -->
+    <video id="sourceVideo" playsinline webkit-playsinline preload="auto" crossorigin="anonymous" class="hidden"></video>
+
+    <!-- =================================================================== -->
+    <!-- LAYAR 1: HALAMAN UNGGAH AWAL (LANDING UPLOAD) -->
+    <!-- =================================================================== -->
+    <main id="uploadScreen" class="flex-1 flex flex-col justify-center px-4 py-6 gap-5">
+      <div class="text-center space-y-2">
+        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-brand-500/10 border border-brand-500/25 text-brand-400 text-xs font-semibold">
+          <span class="w-1.5 h-1.5 rounded-full bg-brand-400"></span>
+          100% Diproses di HP • Privasi Aman
+        </span>
+        <h2 class="text-2xl font-extrabold tracking-tight text-white">
+          Bersihkan Kabut &amp; Jernihkan Video Sekali Ketuk
+        </h2>
+        <p class="text-sm text-slate-400 leading-relaxed max-w-sm mx-auto">
+          Hilangkan tampilan pudar, berkabut, atau kurang tajam secara otomatis tanpa mengubah kualitas suara asli video Anda.
+        </p>
+      </div>
+
+      <!-- Area Unggah Besar Ramah Sentuh -->
+      <div id="dropZone" role="button" tabindex="0" class="group relative rounded-3xl border-2 border-dashed border-brand-500/40 bg-gradient-to-b from-surface-800/90 to-surface-900 p-7 text-center transition active:scale-[0.98] hover:border-brand-400 cursor-pointer shadow-xl shadow-black/40">
+        <div class="w-16 h-16 mx-auto rounded-2xl bg-brand-500/15 border border-brand-400/30 flex items-center justify-center mb-4 group-hover:scale-105 transition">
+          <svg class="w-8 h-8 text-brand-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 10.5l4.72-4.72a.75.75 0 011.28.53v11.38a.75.75 0 01-1.28.53l-4.72-4.72M4.5 18.75h9a2.25 2.25 0 002.25-2.25v-9a2.25 2.25 0 00-2.25-2.25h-9A2.25 2.25 0 002.25 7.5v9a2.25 2.25 0 002.25 2.25z" />
+          </svg>
+        </div>
+        <p class="text-base font-bold text-white mb-1">Pilih Video dari Galeri</p>
+        <p class="text-xs text-slate-400 mb-5">Mendukung MP4, MOV, WebM • Potret &amp; Lanskap</p>
+        <span class="inline-flex items-center justify-center gap-2 w-full py-3.5 px-5 rounded-2xl bg-gradient-to-r from-brand-500 to-emerald-500 text-surface-950 font-bold text-sm shadow-lg shadow-brand-500/25">
+          <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+          </svg>
+          Buka Galeri Video
+        </span>
+      </div>
+
+      <!-- Ringkasan Fitur Otomatis -->
+      <div class="grid grid-cols-3 gap-2.5 pt-1">
+        <div class="rounded-2xl bg-surface-900 border border-white/5 p-3 text-center">
+          <div class="text-brand-400 font-bold text-xs mb-1">Auto Dehaze</div>
+          <p class="text-[11px] text-slate-400 leading-snug">Hapus kabut &amp; warna pudar otomatis</p>
+        </div>
+        <div class="rounded-2xl bg-surface-900 border border-white/5 p-3 text-center">
+          <div class="text-emerald-400 font-bold text-xs mb-1">GPU Sharpen</div>
+          <p class="text-[11px] text-slate-400 leading-snug">Pertajam detail halus real-time</p>
+        </div>
+        <div class="rounded-2xl bg-surface-900 border border-white/5 p-3 text-center">
+          <div class="text-amber-400 font-bold text-xs mb-1">Audio Asli</div>
+          <p class="text-[11px] text-slate-400 leading-snug">Suara asli utuh tanpa efek tambahan</p>
+        </div>
+      </div>
+    </main>
+
+    <!-- =================================================================== -->
+    <!-- LAYAR 2: STUDIO EDITOR VIDEO -->
+    <!-- =================================================================== -->
+    <main id="editorScreen" class="hidden flex-1 flex flex-col px-3.5 pt-3 gap-3.5">
+
+      <!-- Bar Info Video + Status Analisis Otomatis -->
+      <div class="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-2xl bg-surface-900 border border-white/5 text-[11px]">
+        <div class="flex items-center gap-2 text-slate-300 font-medium truncate max-w-[65%]">
+          <span id="engineBadge" class="px-1.5 py-0.5 rounded-md bg-brand-500/15 text-brand-400 font-bold text-[10px] shrink-0">WebGL GPU</span>
+          <span id="videoMetaInfo" class="truncate">-- x -- • 00:00 • 0 MB</span>
+        </div>
+        <span id="autoStatusBadge" class="text-emerald-400 font-semibold flex items-center gap-1 shrink-0">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+          Siap
+        </span>
+      </div>
+
+      <!-- Area Pratinjau Video & Split-Screen Interaktif -->
+      <section class="relative rounded-3xl overflow-hidden bg-black border border-white/10 shadow-2xl shadow-black/70 select-none">
+        <!-- Wrapper Rasio Aspek Adaptif (muat nyaman di layar HP tanpa terlalu tinggi) -->
+        <div id="previewStage" class="relative w-full flex items-center justify-center bg-black overflow-hidden" style="min-height: 240px; max-height: 52vh;">
+          <canvas id="glCanvas" class="block max-w-full max-h-[52vh] w-auto h-auto"></canvas>
+
+          <!-- Overlay Analisis Otomatis -->
+          <div id="analyzingOverlay" class="hidden absolute inset-0 z-20 bg-surface-950/75 backdrop-blur-sm flex flex-col items-center justify-center gap-2.5 px-4 text-center">
+            <div class="w-10 h-10 rounded-full border-3 border-brand-400/30 border-t-brand-400 animate-spin" style="border-width: 3px;"></div>
+            <p class="text-sm font-semibold text-white">Menganalisis kejernihan gambar...</p>
+            <p class="text-xs text-slate-400">Menghitung kabut, kontras, dan detail piksel otomatis</p>
+          </div>
+
+          <!-- Label Sudut Kiri/Kanan untuk Split-Screen -->
+          <div id="splitLabels" class="pointer-events-none absolute top-3 inset-x-3 z-10 flex items-center justify-between text-[11px] font-bold">
+            <span id="labelOriginal" class="px-2.5 py-1 rounded-lg bg-black/65 backdrop-blur-md text-slate-200 border border-white/15">Asli</span>
+            <span id="labelEnhanced" class="px-2.5 py-1 rounded-lg bg-brand-500/85 backdrop-blur-md text-surface-950 shadow">Jernih</span>
+          </div>
+
+          <!-- Badge "Melihat Asli" saat tombol Tahan ditekan -->
+          <div id="holdOriginalBadge" class="hidden pointer-events-none absolute top-3 left-1/2 -translate-x-1/2 z-20 px-3 py-1 rounded-full bg-amber-400 text-surface-950 text-xs font-extrabold shadow-lg">
+            TAMPILAN ASLI (BEFORE)
+          </div>
+
+          <!-- Garis & Pegangan Geser Split-Screen (Touch & Mouse) -->
+          <div id="splitDivider" class="absolute inset-y-0 z-10 cursor-ew-resize touch-none" style="left: 42%; width: 38px; transform: translateX(-50%);">
+            <!-- Garis vertikal putih tipis -->
+            <div class="absolute inset-y-0 left-1/2 -translate-x-1/2 w-[2px] bg-white/90 shadow-[0_0_8px_rgba(0,0,0,0.9)]"></div>
+            <!-- Pegangan bulat di tengah -->
+            <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-white text-surface-950 shadow-xl flex items-center justify-center border-2 border-surface-950/30">
+              <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 15L5.25 12l3-3m7.5 6l3-3-3-3" />
+              </svg>
+            </div>
+          </div>
+
+          <!-- Tombol Play/Pause Tengah Halus (muncul saat video dijeda) -->
+          <button id="centerPlayBtn" type="button" aria-label="Putar Video" class="absolute z-10 w-14 h-14 rounded-full bg-black/55 hover:bg-black/75 backdrop-blur-md border border-white/20 flex items-center justify-center text-white transition active:scale-90">
+            <svg class="w-7 h-7 ml-0.5" fill="currentColor" viewBox="0 0 24 24">
+              <path d="M8 5.14v14l11-7-11-7z" />
+            </svg>
+          </button>
+        </div>
+
+        <!-- Kontrol Pemutar Video (Play/Pause + Seek Bar + Waktu) -->
+        <div class="bg-surface-900/95 px-3.5 py-2.5 border-t border-white/5 flex flex-col gap-2">
+          <div class="flex items-center gap-3">
+            <button id="btnPlayPause" type="button" class="w-10 h-10 rounded-xl bg-surface-800 hover:bg-surface-700 active:scale-95 flex items-center justify-center text-white shrink-0 border border-white/10">
+              <!-- Ikon Play -->
+              <svg id="iconPlay" class="w-5 h-5 ml-0.5" fill="currentColor" viewBox="0 0 24 24">
+                <path d="M8 5.14v14l11-7-11-7z" />
+              </svg>
+              <!-- Ikon Pause -->
+              <svg id="iconPause" class="hidden w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
+                <path d="M6 5h4v14H6zm8 0h4v14h-4z" />
+              </svg>
+            </button>
+
+            <div class="flex-1 flex flex-col gap-1">
+              <input id="seekBar" type="range" min="0" max="100" step="0.1" value="0" class="seek-slider" aria-label="Posisi Video" />
+              <div class="flex justify-between text-[11px] font-medium text-slate-400 tabular-nums">
+                <span id="timeCurrent">00:00</span>
+                <span id="timeTotal">00:00</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Baris Aksi Perbandingan Cepat -->
+          <div class="flex items-center gap-2 pt-0.5">
+            <button id="btnToggleSplit" type="button" class="flex-1 py-2 px-3 rounded-xl bg-brand-500/15 border border-brand-400/40 text-brand-300 text-xs font-semibold flex items-center justify-center gap-1.5 active:scale-95 transition">
+              <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 4.5v15m6-15v15m-10.875 0h15.75c.621 0 1.125-.504 1.125-1.125V5.625c0-.621-.504-1.125-1.125-1.125H4.125C3.504 4.5 3 5.004 3 5.625v12.75c0 .621.504 1.125 1.125 1.125z" />
+              </svg>
+              <span id="splitToggleText">Split: Aktif</span>
+            </button>
+
+            <button id="btnHoldOriginal" type="button" class="flex-1 py-2 px-3 rounded-xl bg-surface-800 border border-white/10 text-slate-200 text-xs font-semibold flex items-center justify-center gap-1.5 active:bg-amber-400 active:text-surface-950 select-none transition">
+              <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178z" />
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+              </svg>
+              Tahan: Lihat Asli
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Info Hasil Diagnosis Auto Jernih -->
+      <div id="diagnosisCard" class="rounded-2xl bg-emerald-500/10 border border-emerald-500/25 px-3.5 py-2.5 flex items-start gap-2.5">
+        <svg class="w-4 h-4 text-emerald-400 mt-0.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+        </svg>
+        <p id="diagnosisText" class="text-xs text-emerald-100/90 leading-relaxed">
+          Auto Jernih siap menganalisis video Anda secara otomatis.
+        </p>
+      </div>
+
+      <!-- Preset Cepat Sekali Ketuk -->
+      <section class="space-y-2">
+        <div class="flex items-center justify-between px-1">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">Mode Cepat (Sekali Ketuk)</h3>
+          <button id="btnReanalyze" type="button" class="text-xs font-semibold text-brand-400 hover:text-brand-300 active:scale-95 transition">
+            Analisis Ulang Frame Ini
+          </button>
+        </div>
+
+        <div id="presetList" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+          <button type="button" data-preset="auto" class="preset-btn shrink-0 px-3.5 py-2.5 rounded-2xl text-xs font-bold border transition active:scale-95">
+            ✨ Auto Jernih
+          </button>
+          <button type="button" data-preset="dehaze" class="preset-btn shrink-0 px-3.5 py-2.5 rounded-2xl text-xs font-bold border transition active:scale-95">
+            🌫️ Hapus Kabut Ekstra
+          </button>
+          <button type="button" data-preset="ultrahd" class="preset-btn shrink-0 px-3.5 py-2.5 rounded-2xl text-xs font-bold border transition active:scale-95">
+            💎 Ultra Tajam HD
+          </button>
+          <button type="button" data-preset="vivid" class="preset-btn shrink-0 px-3.5 py-2.5 rounded-2xl text-xs font-bold border transition active:scale-95">
+            🎨 Warna Hidup
+          </button>
+          <button type="button" data-preset="original" class="preset-btn shrink-0 px-3.5 py-2.5 rounded-2xl text-xs font-bold border transition active:scale-95">
+            ↺ Asli (Original)
+          </button>
+        </div>
+      </section>
+
+      <!-- Accordion Pengaturan Manual (Tersembunyi Default) -->
+      <section class="rounded-2xl bg-surface-900 border border-white/10 overflow-hidden">
+        <button id="btnToggleManual" type="button" class="w-full px-4 py-3.5 flex items-center justify-between text-left active:bg-surface-800 transition">
+          <div class="flex items-center gap-2.5">
+            <svg class="w-4 h-4 text-brand-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 6h9.75M10.5 6a1.5 1.5 0 11-3 0m3 0a1.5 1.5 0 10-3 0M3.75 6H7.5m3 12h9.75m-9.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-3.75 0H7.5m9-6h3.75m-3.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-9.75 0h9.75" />
+            </svg>
+            <span class="text-sm font-semibold text-white">Sesuaikan Manual</span>
+            <span class="text-[11px] text-slate-400 font-normal">(Opsional)</span>
+          </div>
+          <svg id="manualChevron" class="w-5 h-5 text-slate-400 transition-transform duration-200" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
+          </svg>
+        </button>
+
+        <div id="manualPanel" class="hidden px-4 pb-4 pt-1 border-t border-white/5 space-y-4">
+          <!-- Daftar Slider Manual -->
+          <div id="slidersContainer" class="space-y-3.5 pt-2"></div>
+
+          <!-- Tombol Reset Manual -->
+          <div class="flex gap-2 pt-2">
+            <button id="btnResetAuto" type="button" class="flex-1 py-2.5 rounded-xl bg-brand-500/15 border border-brand-500/30 text-brand-300 text-xs font-semibold active:scale-95 transition">
+              Kembalikan ke Auto
+            </button>
+            <button id="btnResetZero" type="button" class="flex-1 py-2.5 rounded-xl bg-surface-800 border border-white/10 text-slate-300 text-xs font-semibold active:scale-95 transition">
+              Reset Semua (0)
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Pengaturan Kualitas Ekspor -->
+      <section class="rounded-2xl bg-surface-900 border border-white/10 p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">Kualitas Ekspor</h3>
+          <span class="text-[11px] text-emerald-400 font-medium">Audio Asli Dipertahankan</span>
+        </div>
+        <div class="grid grid-cols-3 gap-2" id="qualitySelector">
+          <button type="button" data-quality="original" class="quality-btn py-2.5 px-2 rounded-xl border text-center transition active:scale-95">
+            <div class="text-xs font-bold">Asli</div>
+            <div class="text-[10px] opacity-75 mt-0.5">Resolusi Penuh</div>
+          </button>
+          <button type="button" data-quality="720p" class="quality-btn py-2.5 px-2 rounded-xl border text-center transition active:scale-95">
+            <div class="text-xs font-bold">720p Cepat</div>
+            <div class="text-[10px] opacity-75 mt-0.5">Ringan &amp; Stabil</div>
+          </button>
+          <button type="button" data-quality="1080p" class="quality-btn py-2.5 px-2 rounded-xl border text-center transition active:scale-95">
+            <div class="text-xs font-bold">1080p Tajam</div>
+            <div class="text-[10px] opacity-75 mt-0.5">Detail Maksimal</div>
+          </button>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- =================================================================== -->
+    <!-- TOMBOL EKSPOR TETAP DI BAWAH (STICKY CTA BAR) -->
+    <!-- =================================================================== -->
+    <div id="bottomExportBar" class="hidden fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-lg z-30 p-3.5 bg-surface-950/90 backdrop-blur-lg border-t border-white/10">
+      <button id="btnStartExport" type="button" class="w-full py-3.5 px-5 rounded-2xl bg-gradient-to-r from-brand-500 via-cyan-400 to-emerald-400 text-surface-950 font-extrabold text-sm shadow-xl shadow-brand-500/25 flex items-center justify-center gap-2 active:scale-[0.98] transition">
+        <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
+        </svg>
+        Proses &amp; Simpan Video Jernih
+      </button>
+    </div>
+
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL PROSES EKSPOR VIDEO -->
+  <!-- ===================================================================== -->
+  <div id="exportModal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="w-full max-w-md max-h-[92vh] overflow-y-auto rounded-3xl bg-surface-900 border border-white/10 p-5 shadow-2xl space-y-4">
+
+      <!-- State 1: Sedang Merender -->
+      <div id="exportProgressView" class="space-y-4">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-2.5">
+            <span class="w-3 h-3 rounded-full bg-brand-400 animate-shimmer"></span>
+            <h3 class="text-base font-bold text-white">Menjernihkan Video...</h3>
+          </div>
+          <span id="exportPercentText" class="text-lg font-extrabold text-brand-400 tabular-nums">0%</span>
+        </div>
+
+        <!-- Progress Bar -->
+        <div class="w-full h-3 rounded-full bg-surface-800 overflow-hidden border border-white/5">
+          <div id="exportProgressBar" class="h-full rounded-full bg-gradient-to-r from-brand-500 to-emerald-400 transition-all duration-200" style="width: 0%;"></div>
+        </div>
+
+        <div class="flex justify-between text-xs text-slate-400 tabular-nums">
+          <span id="exportTimeProgress">00:00 / 00:00</span>
+          <span id="exportEtaText">Estimasi: menghitung...</span>
+        </div>
+
+        <div class="rounded-2xl bg-amber-500/10 border border-amber-500/25 p-3 flex items-start gap-2.5">
+          <svg class="w-5 h-5 text-amber-400 shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z" />
+          </svg>
+          <p class="text-xs text-amber-100/90 leading-relaxed">
+            <strong>Biarkan layar HP tetap menyala</strong> dan jangan berpindah aplikasi agar suara asli serta gambar terekam sempurna. (Suara sengaja dibisukan di speaker saat merekam agar tidak menggema).
+          </p>
+        </div>
+
+        <button id="btnCancelExport" type="button" class="w-full py-3 rounded-2xl bg-surface-800 hover:bg-red-500/20 border border-white/10 hover:border-red-500/40 text-red-300 font-bold text-sm active:scale-95 transition">
+          Batalkan Proses
+        </button>
+      </div>
+
+      <!-- State 2: Ekspor Selesai -->
+      <div id="exportDoneView" class="hidden space-y-4">
+        <div class="text-center space-y-1">
+          <div class="w-12 h-12 mx-auto rounded-2xl bg-emerald-500/15 border border-emerald-400/30 flex items-center justify-center text-emerald-400 mb-2">
+            <svg class="w-7 h-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+            </svg>
+          </div>
+          <h3 class="text-lg font-extrabold text-white">Video Berhasil Dijernihkan!</h3>
+          <p id="exportResultMeta" class="text-xs text-slate-400">Format MP4 • 0 MB • Suara Asli Utuh</p>
+        </div>
+
+        <!-- Pratinjau Video Hasil -->
+        <div class="rounded-2xl overflow-hidden bg-black border border-white/10 flex justify-center">
+          <video id="resultPreviewVideo" controls playsinline webkit-playsinline class="max-h-[36vh] w-auto max-w-full"></video>
+        </div>
+
+        <div class="space-y-2.5">
+          <!-- Tombol Unduh Langsung (dengan fallback otomatis) -->
+          <button id="btnDownloadResult" type="button" class="w-full py-3.5 px-5 rounded-2xl bg-gradient-to-r from-emerald-500 to-brand-500 text-surface-950 font-extrabold text-sm shadow-lg shadow-emerald-500/25 flex items-center justify-center gap-2 active:scale-95 transition cursor-pointer">
+            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
+            </svg>
+            Unduh Video ke HP
+          </button>
+
+          <!-- Tombol Native Share HP (Sangat Ampuh di Android/iOS & Preview) -->
+          <div class="grid grid-cols-2 gap-2">
+            <button id="btnShareResult" type="button" class="py-3 px-3 rounded-2xl bg-brand-500/15 border border-brand-400/40 text-brand-300 font-bold text-xs flex items-center justify-center gap-1.5 active:scale-95 transition">
+              <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M7.217 10.907a2.25 2.25 0 100 2.186m0-2.186c.18.324.283.696.283 1.093s-.103.77-.283 1.093m0-2.186l9.566-5.314m-9.566 7.5l9.566 5.314m0 0a2.25 2.25 0 103.935 2.186 2.25 2.25 0 00-3.935-2.186zm0-12.814a2.25 2.25 0 103.933-2.185 2.25 2.25 0 00-3.933 2.185z" />
+              </svg>
+              Bagikan / Simpan
+            </button>
+
+            <button id="btnOpenNewTab" type="button" class="py-3 px-3 rounded-2xl bg-surface-800 border border-white/10 text-slate-200 font-bold text-xs flex items-center justify-center gap-1.5 active:scale-95 transition">
+              <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 6H5.25A2.25 2.25 0 003 8.25v10.5A2.25 2.25 0 005.25 21h10.5A2.25 2.25 0 0018 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25" />
+              </svg>
+              Buka Tab Baru
+            </button>
+          </div>
+
+          <!-- Petunjuk alternatif jika Preview HP memblokir unduhan otomatis -->
+          <div class="rounded-2xl bg-surface-800/80 border border-white/10 p-3 text-[11px] text-slate-300 leading-relaxed">
+            <strong class="text-amber-300">Tips jika unduhan tidak jalan di jendela Preview:</strong>
+            ketuk <strong>Bagikan / Simpan</strong>, atau tekan ikon <strong>titik tiga (⋮)</strong> di sudut kanan bawah pemutar video hasil di atas lalu pilih <strong>Download</strong>.
+          </div>
+
+          <button id="btnCloseResult" type="button" class="w-full py-3 rounded-2xl bg-surface-800 border border-white/10 text-slate-200 font-semibold text-sm active:scale-95 transition">
+            Kembali ke Editor
+          </button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Toast Notifikasi Non-Blocking (Pengganti alert()) -->
+  <div id="toastContainer" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 w-[90%] max-w-sm pointer-events-none flex flex-col gap-2"></div>
+
+  <!-- ===================================================================== -->
+  <!-- LOGIKA APLIKASI: WEBGL SHADER, AUTO ANALYZER, AUDIO PASS-THROUGH -->
+  <!-- ===================================================================== -->
+  <script>
+    (function () {
+      'use strict';
+
+      /* ===================================================================
+       * 1. REFERENSI ELEMEN DOM
+       * =================================================================== */
+      const el = {
+        uploadScreen: document.getElementById('uploadScreen'),
+        editorScreen: document.getElementById('editorScreen'),
+        bottomExportBar: document.getElementById('bottomExportBar'),
+        dropZone: document.getElementById('dropZone'),
+        fileInput: document.getElementById('videoFileInput'),
+        btnChangeVideo: document.getElementById('btnChangeVideo'),
+        sourceVideo: document.getElementById('sourceVideo'),
+        glCanvas: document.getElementById('glCanvas'),
+        previewStage: document.getElementById('previewStage'),
+        analyzingOverlay: document.getElementById('analyzingOverlay'),
+        engineBadge: document.getElementById('engineBadge'),
+        videoMetaInfo: document.getElementById('videoMetaInfo'),
+        autoStatusBadge: document.getElementById('autoStatusBadge'),
+        diagnosisText: document.getElementById('diagnosisText'),
+
+        // Split & Compare
+        splitDivider: document.getElementById('splitDivider'),
+        splitLabels: document.getElementById('splitLabels'),
+        holdOriginalBadge: document.getElementById('holdOriginalBadge'),
+        btnToggleSplit: document.getElementById('btnToggleSplit'),
+        splitToggleText: document.getElementById('splitToggleText'),
+        btnHoldOriginal: document.getElementById('btnHoldOriginal'),
+
+        // Transport
+        centerPlayBtn: document.getElementById('centerPlayBtn'),
+        btnPlayPause: document.getElementById('btnPlayPause'),
+        iconPlay: document.getElementById('iconPlay'),
+        iconPause: document.getElementById('iconPause'),
+        seekBar: document.getElementById('seekBar'),
+        timeCurrent: document.getElementById('timeCurrent'),
+        timeTotal: document.getElementById('timeTotal'),
+
+        // Presets & Manual
+        presetList: document.getElementById('presetList'),
+        btnReanalyze: document.getElementById('btnReanalyze'),
+        btnToggleManual: document.getElementById('btnToggleManual'),
+        manualChevron: document.getElementById('manualChevron'),
+        manualPanel: document.getElementById('manualPanel'),
+        slidersContainer: document.getElementById('slidersContainer'),
+        btnResetAuto: document.getElementById('btnResetAuto'),
+        btnResetZero: document.getElementById('btnResetZero'),
+
+        // Quality & Export
+        qualitySelector: document.getElementById('qualitySelector'),
+        btnStartExport: document.getElementById('btnStartExport'),
+        exportModal: document.getElementById('exportModal'),
+        exportProgressView: document.getElementById('exportProgressView'),
+        exportDoneView: document.getElementById('exportDoneView'),
+        exportPercentText: document.getElementById('exportPercentText'),
+        exportProgressBar: document.getElementById('exportProgressBar'),
+        exportTimeProgress: document.getElementById('exportTimeProgress'),
+        exportEtaText: document.getElementById('exportEtaText'),
+        btnCancelExport: document.getElementById('btnCancelExport'),
+        resultPreviewVideo: document.getElementById('resultPreviewVideo'),
+        exportResultMeta: document.getElementById('exportResultMeta'),
+        btnDownloadResult: document.getElementById('btnDownloadResult'),
+        btnShareResult: document.getElementById('btnShareResult'),
+        btnOpenNewTab: document.getElementById('btnOpenNewTab'),
+        btnCloseResult: document.getElementById('btnCloseResult'),
+        toastContainer: document.getElementById('toastContainer'),
+      };
+
+      /* ===================================================================
+       * 2. KONFIGURASI PARAMETER & STATE APLIKASI
+       * =================================================================== */
+      const SLIDER_CONFIG = [
+        { key: 'dehaze',     label: 'Hapus Kabut (Dehaze)', min: 0,   max: 100, step: 1, unit: '%' },
+        { key: 'sharpen',    label: 'Pertajam (Sharpen)',   min: 0,   max: 100, step: 1, unit: '%' },
+        { key: 'denoise',    label: 'Haluskan Bintik',      min: 0,   max: 100, step: 1, unit: '%' },
+        { key: 'contrast',   label: 'Kontras',              min: -50, max: 100, step: 1, unit: '' },
+        { key: 'shadows',    label: 'Bayangan (Shadows)',   min: -60, max: 60,  step: 1, unit: '' },
+        { key: 'highlights', label: 'Sorotan (Highlights)', min: -60, max: 60,  step: 1, unit: '' },
+        { key: 'saturation', label: 'Saturasi Warna',       min: -50, max: 80,  step: 1, unit: '' },
+        { key: 'brightness', label: 'Kecerahan',            min: -40, max: 40,  step: 1, unit: '' },
+      ];
+
+      const DEFAULT_ZERO = {
+        dehaze: 0, sharpen: 0, denoise: 0, contrast: 0,
+        shadows: 0, highlights: 0, saturation: 0, brightness: 0,
+        blackPoint: 0.0, whitePoint: 1.0
+      };
+
+      const state = {
+        videoUrl: null,
+        videoFile: null,
+        resultUrl: null,
+        resultBlob: null,
+        resultFileName: 'video_jernih.mp4',
+        resultMimeType: 'video/mp4',
+        videoWidth: 0,
+        videoHeight: 0,
+        duration: 0,
+        isLoaded: false,
+        isPlaying: false,
+        isExporting: false,
+        cancelRequested: false,
+
+        // Split-screen & perbandingan
+        splitEnabled: true,
+        splitPos: 0.42,
+        isHoldingOriginal: false,
+
+        // Preset & parameter aktif
+        activePreset: 'auto',
+        quality: 'original', // 'original' | '720p' | '1080p'
+        autoParams: { ...DEFAULT_ZERO },
+        params: { ...DEFAULT_ZERO },
+
+        // Audio Web API (dibuat sekali saja per elemen <video>)
+        audioCtx: null,
+        audioSource: null,
+        audioSilentGain: null,
+        exportAudioDest: null,
+
+        // Rekaman & WakeLock
+        mediaRecorder: null,
+        recordedChunks: [],
+        wakeLock: null,
+        rafId: null,
+        exportStartTime: 0,
+      };
+
+      /* ===================================================================
+       * 3. UTILITAS UMUM (FORMAT WAKTU, UKURAN, TOAST)
+       * =================================================================== */
+      function formatTime(sec) {
+        if (!isFinite(sec) || sec < 0) return '00:00';
+        const m = Math.floor(sec / 60);
+        const s = Math.floor(sec % 60);
+        return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+      }
+
+      function formatSize(bytes) {
+        if (!bytes) return '0 MB';
+        const mb = bytes / (1024 * 1024);
+        return mb >= 1 ? `${mb.toFixed(1)} MB` : `${(bytes / 1024).toFixed(0)} KB`;
+      }
+
+      function clamp(val, min, max) {
+        return Math.max(min, Math.min(max, val));
+      }
+
+      /** Membulatkan dimensi ke bilangan genap (wajib untuk encoder video H.264/VP8) */
+      function makeEven(n) {
+        const rounded = Math.round(n);
+        return rounded % 2 === 0 ? rounded : Math.max(2, rounded - 1);
+      }
+
+      function showToast(message, type = 'info') {
+        const colors = {
+          info: 'bg-surface-800 border-brand-400/40 text-slate-100',
+          success: 'bg-emerald-950/95 border-emerald-400/50 text-emerald-100',
+          error: 'bg-red-950/95 border-red-400/50 text-red-100',
+        };
+        const toast = document.createElement('div');
+        toast.className = `pointer-events-auto px-4 py-3 rounded-2xl border backdrop-blur-md shadow-xl text-xs font-semibold text-center transition-all duration-300 opacity-0 -translate-y-2 ${colors[type] || colors.info}`;
+        toast.textContent = message;
+        el.toastContainer.appendChild(toast);
+
+        requestAnimationFrame(() => {
+          toast.classList.remove('opacity-0', '-translate-y-2');
+        });
+        setTimeout(() => {
+          toast.classList.add('opacity-0', '-translate-y-2');
+          setTimeout(() => toast.remove(), 300);
+        }, 3200);
+      }
+
+      /* ===================================================================
+       * 4. MESIN PEMROSES VIDEO: WEBGL SHADER + FALLBACK CANVAS 2D
+       * =================================================================== */
+      const VERTEX_SHADER_SRC = `
+        attribute vec2 a_position;
+        attribute vec2 a_texCoord;
+        varying vec2 v_texCoord;
+        void main() {
+          gl_Position = vec4(a_position, 0.0, 1.0);
+          v_texCoord = a_texCoord;
+        }
+      `;
+
+      /**
+       * Fragment Shader GLSL:
+       * 1. Edge-preserving light denoise (5-tap bilateral) agar noise/bintik kompresi berkurang tanpa buram
+       * 2. Unsharp Mask 3x3 asli untuk menajamkan detail tekstur wajah, pakaian, dan objek
+       * 3. Dehaze (pemulihan titik hitam/putih & local micro-contrast untuk membuang kabut/efek pudar)
+       * 4. Shadows & Highlights recovery
+       * 5. Contrast, Brightness, dan Vibrance-aware Saturation
+       * 6. Split-screen Before/After langsung di GPU
+       */
+      const FRAGMENT_SHADER_SRC = `
+        precision mediump float;
+
+        uniform sampler2D u_texture;
+        uniform vec2 u_texelSize;
+
+        uniform float u_dehaze;
+        uniform float u_blackPoint;
+        uniform float u_whitePoint;
+        uniform float u_sharpen;
+        uniform float u_denoise;
+        uniform float u_contrast;
+        uniform float u_brightness;
+        uniform float u_shadows;
+        uniform float u_highlights;
+        uniform float u_saturation;
+        uniform float u_splitPos;
+
+        varying vec2 v_texCoord;
+
+        float getLuma(vec3 c) {
+          return dot(c, vec3(0.299, 0.587, 0.114));
+        }
+
+        void main() {
+          vec4 origSample = texture2D(u_texture, v_texCoord);
+          vec3 origColor = origSample.rgb;
+
+          // Sisi kiri garis split menampilkan gambar asli (Before)
+          if (v_texCoord.x < u_splitPos) {
+            gl_FragColor = vec4(origColor, 1.0);
+            return;
+          }
+
+          vec2 dx = vec2(u_texelSize.x, 0.0);
+          vec2 dy = vec2(0.0, u_texelSize.y);
+
+          vec3 cL = texture2D(u_texture, v_texCoord - dx).rgb;
+          vec3 cR = texture2D(u_texture, v_texCoord + dx).rgb;
+          vec3 cU = texture2D(u_texture, v_texCoord - dy).rgb;
+          vec3 cD = texture2D(u_texture, v_texCoord + dy).rgb;
+
+          vec3 col = origColor;
+
+          // 1. DENOISE RINGAN (Edge-Preserving Bilateral 5-Tap)
+          if (u_denoise > 0.001) {
+            float sigma = 0.08 + u_denoise * 0.06;
+            float inv2Sigma2 = 1.0 / (2.0 * sigma * sigma);
+            float wL = exp(-dot(cL - origColor, cL - origColor) * inv2Sigma2);
+            float wR = exp(-dot(cR - origColor, cR - origColor) * inv2Sigma2);
+            float wU = exp(-dot(cU - origColor, cU - origColor) * inv2Sigma2);
+            float wD = exp(-dot(cD - origColor, cD - origColor) * inv2Sigma2);
+            float wSum = 1.0 + wL + wR + wU + wD;
+            vec3 denoised = (origColor + cL * wL + cR * wR + cU * wU + cD * wD) / wSum;
+            col = mix(col, denoised, u_denoise * 0.85);
+          }
+
+          // 2. SHARPEN (Unsharp Mask 3x3 dengan batas halo agar tetap natural)
+          if (u_sharpen > 0.001) {
+            vec3 cUL = texture2D(u_texture, v_texCoord - dx - dy).rgb;
+            vec3 cUR = texture2D(u_texture, v_texCoord + dx - dy).rgb;
+            vec3 cDL = texture2D(u_texture, v_texCoord - dx + dy).rgb;
+            vec3 cDR = texture2D(u_texture, v_texCoord + dx + dy).rgb;
+
+            // Gaussian 3x3 blur
+            vec3 blur = (
+              origColor * 4.0 +
+              (cL + cR + cU + cD) * 2.0 +
+              (cUL + cUR + cDL + cDR)
+            ) / 16.0;
+
+            vec3 detail = col - blur;
+            // Clamping detail mencegah noise ekstrem atau garis pinggir kasar
+            detail = clamp(detail, vec3(-0.18), vec3(0.18));
+            col = clamp(col + detail * (u_sharpen * 2.1), 0.0, 1.0);
+          }
+
+          // 3. DEHAZE (Hapus Kabut: tarik titik hitam pudar + kurva jernih S-curve lembut)
+          if (u_dehaze > 0.001) {
+            // Kombinasi auto black-point & dehaze manual
+            float bp = clamp(u_blackPoint * u_dehaze + u_dehaze * 0.14, 0.0, 0.36);
+            float wp = clamp(mix(1.0, u_whitePoint, u_dehaze), 0.72, 1.0);
+            col = (col - vec3(bp)) / max(0.25, (wp - bp));
+            col = clamp(col, 0.0, 1.0);
+
+            // Sedikit gamma turun untuk memadatkan warna gelap yang berkabut
+            float hazeGamma = 1.0 + u_dehaze * 0.24;
+            col = pow(col, vec3(hazeGamma));
+          }
+
+          // 4. SHADOWS & HIGHLIGHTS (Pemulihan Bayangan & Sorotan Silau)
+          float luma = getLuma(col);
+          if (abs(u_shadows) > 0.001) {
+            float shadowMask = pow(1.0 - luma, 2.2);
+            col += col * (u_shadows * 0.85 * shadowMask) + vec3(u_shadows * 0.08 * shadowMask);
+          }
+          if (abs(u_highlights) > 0.001) {
+            float hiMask = pow(luma, 2.0);
+            col += vec3(u_highlights * 0.35 * hiMask);
+          }
+          col = clamp(col, 0.0, 1.0);
+
+          // 5. BRIGHTNESS & CONTRAST
+          col += vec3(u_brightness * 0.45);
+          float contrastFactor = 1.0 + u_contrast * 0.85;
+          col = (col - 0.5) * contrastFactor + 0.5;
+          col = clamp(col, 0.0, 1.0);
+
+          // 6. SATURATION (Halus & natural untuk warna kulit)
+          if (abs(u_saturation) > 0.001) {
+            float gray = getLuma(col);
+            float satAmount = 1.0 + u_saturation * 0.9;
+            col = mix(vec3(gray), col, satAmount);
+          }
+
+          gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
+        }
+      `;
+
+      class VideoRenderer {
+        constructor(canvas) {
+          this.canvas = canvas;
+          this.mode = 'none';
+          this.gl = null;
+          this.ctx2d = null;
+          this.program = null;
+          this.texture = null;
+          this.uniforms = {};
+          this.init();
+        }
+
+        init() {
+          try {
+            const glOpts = {
+              alpha: false,
+              antialias: false,
+              depth: false,
+              stencil: false,
+              preserveDrawingBuffer: true, // Penting agar captureStream() tidak berkedip/hitam di HP
+              powerPreference: 'high-performance',
+            };
+            const gl = this.canvas.getContext('webgl', glOpts) || this.canvas.getContext('experimental-webgl', glOpts);
+            if (!gl) throw new Error('WebGL tidak tersedia');
+
+            const vShader = this.compileShader(gl, gl.VERTEX_SHADER, VERTEX_SHADER_SRC);
+            const fShader = this.compileShader(gl, gl.FRAGMENT_SHADER, FRAGMENT_SHADER_SRC);
+
+            const program = gl.createProgram();
+            gl.attachShader(program, vShader);
+            gl.attachShader(program, fShader);
+            gl.linkProgram(program);
+
+            if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+              throw new Error(gl.getProgramInfoLog(program));
+            }
+            gl.useProgram(program);
+
+            // Quad layar penuh
+            const posBuf = gl.createBuffer();
+            gl.bindBuffer(gl.ARRAY_BUFFER, posBuf);
+            gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([
+              -1, -1,  1, -1,  -1,  1,
+              -1,  1,  1, -1,   1,  1
+            ]), gl.STATIC_DRAW);
+            const posLoc = gl.getAttribLocation(program, 'a_position');
+            gl.enableVertexAttribArray(posLoc);
+            gl.vertexAttribPointer(posLoc, 2, gl.FLOAT, false, 0, 0);
+
+            // Koordinat tekstur (flip Y agar video tegak lurus)
+            const texBuf = gl.createBuffer();
+            gl.bindBuffer(gl.ARRAY_BUFFER, texBuf);
+            gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([
+              0, 1,  1, 1,  0, 0,
+              0, 0,  1, 1,  1, 0
+            ]), gl.STATIC_DRAW);
+            const texLoc = gl.getAttribLocation(program, 'a_texCoord');
+            gl.enableVertexAttribArray(texLoc);
+            gl.vertexAttribPointer(texLoc, 2, gl.FLOAT, false, 0, 0);
+
+            // Tekstur video
+            const tex = gl.createTexture();
+            gl.bindTexture(gl.TEXTURE_2D, tex);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+
+            this.gl = gl;
+            this.program = program;
+            this.texture = tex;
+            this.mode = 'webgl';
+
+            // Cache lokasi uniform
+            const uNames = [
+              'u_texture', 'u_texelSize', 'u_dehaze', 'u_blackPoint', 'u_whitePoint',
+              'u_sharpen', 'u_denoise', 'u_contrast', 'u_brightness',
+              'u_shadows', 'u_highlights', 'u_saturation', 'u_splitPos'
+            ];
+            uNames.forEach((name) => {
+              this.uniforms[name] = gl.getUniformLocation(program, name);
+            });
+
+            el.engineBadge.textContent = 'WebGL GPU';
+          } catch (err) {
+            console.warn('WebGL fallback ke Canvas 2D:', err);
+            this.ctx2d = this.canvas.getContext('2d', { alpha: false });
+            this.mode = '2d';
+            el.engineBadge.textContent = 'Canvas 2D';
+          }
+        }
+
+        compileShader(gl, type, src) {
+          const shader = gl.createShader(type);
+          gl.shaderSource(shader, src);
+          gl.compileShader(shader);
+          if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+            const log = gl.getShaderInfoLog(shader);
+            gl.deleteShader(shader);
+            throw new Error(log);
+          }
+          return shader;
+        }
+
+        resize(width, height) {
+          const w = makeEven(Math.max(2, width));
+          const h = makeEven(Math.max(2, height));
+          if (this.canvas.width !== w || this.canvas.height !== h) {
+            this.canvas.width = w;
+            this.canvas.height = h;
+          }
+          if (this.mode === 'webgl' && this.gl) {
+            this.gl.viewport(0, 0, w, h);
+          }
+        }
+
+        render(video, params, splitPos) {
+          if (!video || video.readyState < 2) return;
+          const w = this.canvas.width;
+          const h = this.canvas.height;
+          if (w < 2 || h < 2) return;
+
+          if (this.mode === 'webgl' && this.gl) {
+            const gl = this.gl;
+            gl.useProgram(this.program);
+            gl.activeTexture(gl.TEXTURE0);
+            gl.bindTexture(gl.TEXTURE_2D, this.texture);
+
+            try {
+              gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, video);
+            } catch (e) {
+              return;
+            }
+
+            gl.uniform1i(this.uniforms.u_texture, 0);
+            gl.uniform2f(this.uniforms.u_texelSize, 1.0 / w, 1.0 / h);
+            gl.uniform1f(this.uniforms.u_dehaze, params.dehaze / 100);
+            gl.uniform1f(this.uniforms.u_blackPoint, params.blackPoint || 0.0);
+            gl.uniform1f(this.uniforms.u_whitePoint, params.whitePoint || 1.0);
+            gl.uniform1f(this.uniforms.u_sharpen, params.sharpen / 100);
+            gl.uniform1f(this.uniforms.u_denoise, params.denoise / 100);
+            gl.uniform1f(this.uniforms.u_contrast, params.contrast / 100);
+            gl.uniform1f(this.uniforms.u_brightness, params.brightness / 100);
+            gl.uniform1f(this.uniforms.u_shadows, params.shadows / 100);
+            gl.uniform1f(this.uniforms.u_highlights, params.highlights / 100);
+            gl.uniform1f(this.uniforms.u_saturation, params.saturation / 100);
+            gl.uniform1f(this.uniforms.u_splitPos, splitPos);
+
+            gl.drawArrays(gl.TRIANGLES, 0, 6);
+          } else if (this.ctx2d) {
+            // Fallback Canvas 2D
+            const ctx = this.ctx2d;
+            const splitX = Math.round(w * splitPos);
+
+            // Bagian kanan (Jernih)
+            const c = 100 + params.contrast * 0.9 + params.dehaze * 0.4;
+            const b = 100 + params.brightness * 0.6 - params.dehaze * 0.12 + params.highlights * 0.15;
+            const s = 100 + params.saturation + params.dehaze * 0.2;
+
+            ctx.save();
+            ctx.filter = `contrast(${c}%) brightness(${b}%) saturate(${s}%)`;
+            ctx.drawImage(video, 0, 0, w, h);
+            ctx.restore();
+
+            // Bagian kiri (Asli) jika split aktif
+            if (splitX > 0) {
+              ctx.save();
+              ctx.beginPath();
+              ctx.rect(0, 0, splitX, h);
+              ctx.clip();
+              ctx.filter = 'none';
+              ctx.drawImage(video, 0, 0, w, h);
+              ctx.restore();
+            }
+          }
+        }
+      }
+
+      const renderer = new VideoRenderer(el.glCanvas);
+
+      /* ===================================================================
+       * 5. FITUR "AUTO JERNIH": ANALISIS HISTOGRAM PIKSEL OTOMATIS
+       * =================================================================== */
+      const analysisCanvas = document.createElement('canvas');
+      analysisCanvas.width = 160;
+      analysisCanvas.height = 160;
+      const analysisCtx = analysisCanvas.getContext('2d', { willReadFrequently: true });
+
+      /**
+       * Menganalisis luminance histogram (persentil gelap p2, terang p98, kontras, & saturasi)
+       * dari frame video aktif untuk menghasilkan setelan pembersih kabut & penajam optimal.
+       */
+      function analyzeCurrentFrame() {
+        const video = el.sourceVideo;
+        if (!video || video.readyState < 2) return null;
+
+        const aw = analysisCanvas.width;
+        const ah = analysisCanvas.height;
+        analysisCtx.drawImage(video, 0, 0, aw, ah);
+
+        let imgData;
+        try {
+          imgData = analysisCtx.getImageData(0, 0, aw, ah).data;
+        } catch (err) {
+          console.warn('Gagal membaca piksel analisis:', err);
+          return null;
+        }
+
+        const totalPixels = aw * ah;
+        const hist = new Uint32Array(256);
+        let sumLuma = 0;
+        let sumSqLuma = 0;
+        let sumSat = 0;
+
+        for (let i = 0; i < imgData.length; i += 4) {
+          const r = imgData[i];
+          const g = imgData[i + 1];
+          const b = imgData[i + 2];
+
+          const luma = Math.round(0.299 * r + 0.587 * g + 0.114 * b);
+          hist[luma]++;
+          sumLuma += luma;
+          sumSqLuma += luma * luma;
+
+          const maxC = Math.max(r, g, b);
+          const minC = Math.min(r, g, b);
+          const sat = maxC > 0 ? (maxC - minC) / maxC : 0;
+          sumSat += sat;
+        }
+
+        const meanLuma = sumLuma / totalPixels;
+        const stdLuma = Math.sqrt(Math.max(0, (sumSqLuma / totalPixels) - meanLuma * meanLuma));
+        const avgSat = sumSat / totalPixels;
+
+        // Cari persentil 2% (titik hitam/kabut) dan 98% (titik putih/silau)
+        const targetLow = totalPixels * 0.025;
+        const targetHigh = totalPixels * 0.975;
+        let acc = 0;
+        let pLow = 0;
+        let pHigh = 255;
+
+        for (let v = 0; v < 256; v++) {
+          acc += hist[v];
+          if (acc >= targetLow && pLow === 0) pLow = v;
+          if (acc >= targetHigh) {
+            pHigh = v;
+            break;
+          }
+        }
+
+        // Hitung skor kabut/pudar: pLow tinggi berarti warna hitam memudar jadi abu-abu
+        const hazeLevel = clamp((pLow - 12) / 95, 0, 1);
+        const lowContrastScore = clamp((58 - stdLuma) / 38, 0, 1);
+        const highlightGlare = pHigh > 235 && meanLuma > 135;
+        const isDarkVideo = meanLuma < 85 && pLow < 22;
+        const isDullColor = avgSat < 0.28;
+
+        // Tentukan setelan otomatis cerdas
+        const dehaze = Math.round(clamp(18 + hazeLevel * 64 + lowContrastScore * 16, 15, 86));
+        const blackPoint = clamp((pLow - 8) / 255, 0.0, 0.28);
+        const whitePoint = clamp(pHigh / 255, 0.80, 1.0);
+        const contrast = Math.round(clamp(16 + lowContrastScore * 28 + hazeLevel * 12, 12, 52));
+        const sharpen = Math.round(clamp(46 + hazeLevel * 16, 42, 68));
+        const denoise = Math.round(clamp(22 + (isDarkVideo ? 20 : 8), 18, 45));
+
+        let shadows = 0;
+        if (hazeLevel > 0.25) {
+          shadows = -Math.round(clamp(hazeLevel * 32, 8, 32)); // Pekatkan bayangan berkabut
+        } else if (isDarkVideo) {
+          shadows = Math.round(clamp((85 - meanLuma) * 0.55, 10, 36)); // Terangkan bayangan gelap
+        }
+
+        let highlights = highlightGlare ? -Math.round(clamp((meanLuma - 125) * 0.45, 12, 34)) : -6;
+        let brightness = 0;
+        if (meanLuma > 155) brightness = -10;
+        else if (meanLuma < 75) brightness = 12;
+
+        const saturation = Math.round(clamp(isDullColor ? 22 + (0.28 - avgSat) * 65 : 14, 10, 38));
+
+        // Buat pesan diagnosis yang ramah untuk pengguna
+        const findings = [];
+        if (hazeLevel > 0.22) findings.push('lapisan kabut/pudar');
+        if (lowContrastScore > 0.25) findings.push('kontras rendah');
+        if (highlightGlare) findings.push('cahaya latar terlalu silau');
+        if (isDarkVideo) findings.push('pencahayaan agak gelap');
+        if (isDullColor) findings.push('warna kurang hidup');
+
+        const summary = findings.length > 0
+          ? `Terdeteksi ${findings.join(', ')}. Auto Jernih telah membersihkan kabut & menajamkan gambar otomatis.`
+          : 'Kualitas awal cukup baik. Auto Jernih menambahkan ketajaman detail & kejernihan warna seimbang.';
+
+        return {
+          params: {
+            dehaze, sharpen, denoise, contrast,
+            shadows, highlights, saturation, brightness,
+            blackPoint, whitePoint
+          },
+          summary
+        };
+      }
+
+      async function runAutoEnhance(jumpToSample = false) {
+        const video = el.sourceVideo;
+        if (!state.isLoaded) return;
+
+        el.analyzingOverlay.classList.remove('hidden');
+        el.autoStatusBadge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-brand-400 animate-ping"></span> Menganalisis...';
+
+        const wasPlaying = !video.paused;
+        if (wasPlaying) video.pause();
+        const savedTime = video.currentTime;
+
+        try {
+          if (jumpToSample && state.duration > 1.5) {
+            const sampleTime = Math.min(2.0, state.duration * 0.2);
+            await seekVideo(video, sampleTime);
+          }
+
+          // Beri jeda 1 frame agar decoder siap
+          await new Promise((r) => requestAnimationFrame(r));
+          const result = analyzeCurrentFrame();
+
+          if (result) {
+            state.autoParams = { ...result.params };
+            el.diagnosisText.textContent = result.summary;
+            applyPreset('auto', false);
+          }
+
+          if (jumpToSample && Math.abs(video.currentTime - savedTime) > 0.1) {
+            await seekVideo(video, savedTime);
+          }
+        } catch (err) {
+          console.warn('Analisis otomatis error:', err);
+          showToast('Menggunakan setelan jernih standar', 'info');
+          state.autoParams = {
+            dehaze: 55, sharpen: 52, denoise: 24, contrast: 32,
+            shadows: -18, highlights: -16, saturation: 20, brightness: -4,
+            blackPoint: 0.12, whitePoint: 0.96
+          };
+          applyPreset('auto', false);
+        } finally {
+          el.analyzingOverlay.classList.add('hidden');
+          el.autoStatusBadge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> Auto Jernih Aktif';
+          renderCurrentFrame();
+          if (wasPlaying) video.play().catch(() => {});
+        }
+      }
+
+      function seekVideo(video, targetTime) {
+        return new Promise((resolve) => {
+          const safeTime = clamp(targetTime, 0, Math.max(0, (video.duration || 0) - 0.05));
+          if (Math.abs(video.currentTime - safeTime) < 0.03) {
+            resolve();
+            return;
+          }
+          const onSeeked = () => {
+            video.removeEventListener('seeked', onSeeked);
+            resolve();
+          };
+          video.addEventListener('seeked', onSeeked, { once: true });
+          video.currentTime = safeTime;
+          // Pengaman timeout jika seek lambat di HP tertentu
+          setTimeout(() => {
+            video.removeEventListener('seeked', onSeeked);
+            resolve();
+          }, 1200);
+        });
+      }
+
+      /* ===================================================================
+       * 6. PRESET CEPAT & PENGATURAN SLIDER MANUAL
+       * =================================================================== */
+      function getPresetParams(name) {
+        const autoBP = state.autoParams.blackPoint || 0.12;
+        const autoWP = state.autoParams.whitePoint || 0.98;
+
+        switch (name) {
+          case 'auto':
+            return { ...state.autoParams };
+          case 'dehaze':
+            return {
+              dehaze: 82, sharpen: 54, denoise: 24, contrast: 42,
+              shadows: -28, highlights: -24, saturation: 24, brightness: -8,
+              blackPoint: Math.max(0.14, autoBP), whitePoint: Math.min(0.96, autoWP)
+            };
+          case 'ultrahd':
+            return {
+              dehaze: 48, sharpen: 84, denoise: 34, contrast: 30,
+              shadows: -10, highlights: -14, saturation: 18, brightness: 0,
+              blackPoint: autoBP * 0.8, whitePoint: autoWP
+            };
+          case 'vivid':
+            return {
+              dehaze: 42, sharpen: 48, denoise: 20, contrast: 28,
+              shadows: -8, highlights: -12, saturation: 46, brightness: 4,
+              blackPoint: autoBP * 0.7, whitePoint: autoWP
+            };
+          case 'original':
+          default:
+            return { ...DEFAULT_ZERO };
+        }
+      }
+
+      function applyPreset(presetName, notify = true) {
+        state.activePreset = presetName;
+        state.params = getPresetParams(presetName);
+
+        // Perbarui tampilan tombol preset aktif
+        const buttons = el.presetList.querySelectorAll('.preset-btn');
+        buttons.forEach((btn) => {
+          const isActive = btn.dataset.preset === presetName;
+          btn.classList.toggle('bg-brand-500', isActive);
+          btn.classList.toggle('text-surface-950', isActive);
+          btn.classList.toggle('border-brand-400', isActive);
+          btn.classList.toggle('shadow-md', isActive);
+          btn.classList.toggle('shadow-brand-500/20', isActive);
+
+          btn.classList.toggle('bg-surface-900', !isActive);
+          btn.classList.toggle('text-slate-200', !isActive);
+          btn.classList.toggle('border-white/10', !isActive);
+        });
+
+        syncSlidersUI();
+        renderCurrentFrame();
+
+        if (notify) {
+          const labelMap = {
+            auto: 'Mode Auto Jernih diterapkan',
+            dehaze: 'Mode Hapus Kabut Ekstra aktif',
+            ultrahd: 'Mode Ultra Tajam HD aktif',
+            vivid: 'Mode Warna Hidup aktif',
+            original: 'Menampilkan gambar asli tanpa efek',
+          };
+          showToast(labelMap[presetName] || 'Preset diterapkan', 'info');
+        }
+      }
+
+      function buildManualSliders() {
+        el.slidersContainer.innerHTML = '';
+        SLIDER_CONFIG.forEach((cfg) => {
+          const wrapper = document.createElement('div');
+          wrapper.className = 'space-y-1.5';
+          wrapper.innerHTML = `
+            <div class="flex items-center justify-between text-xs">
+              <label for="slider_${cfg.key}" class="font-medium text-slate-300">${cfg.label}</label>
+              <span id="val_${cfg.key}" class="font-bold text-brand-400 tabular-nums">0${cfg.unit}</span>
+            </div>
+            <input
+              id="slider_${cfg.key}"
+              type="range"
+              min="${cfg.min}"
+              max="${cfg.max}"
+              step="${cfg.step}"
+              value="0"
+              class="studio-slider"
+            />
+          `;
+          el.slidersContainer.appendChild(wrapper);
+
+          const input = wrapper.querySelector('input');
+          input.addEventListener('input', () => {
+            state.params[cfg.key] = Number(input.value);
+            state.activePreset = 'custom';
+            updatePresetHighlightCustom();
+            document.getElementById(`val_${cfg.key}`).textContent = `${input.value}${cfg.unit}`;
+            renderCurrentFrame();
+          });
+        });
+      }
+
+      function updatePresetHighlightCustom() {
+        el.presetList.querySelectorAll('.preset-btn').forEach((btn) => {
+          btn.classList.remove('bg-brand-500', 'text-surface-950', 'border-brand-400', 'shadow-md', 'shadow-brand-500/20');
+          btn.classList.add('bg-surface-900', 'text-slate-200', 'border-white/10');
+        });
+      }
+
+      function syncSlidersUI() {
+        SLIDER_CONFIG.forEach((cfg) => {
+          const input = document.getElementById(`slider_${cfg.key}`);
+          const valSpan = document.getElementById(`val_${cfg.key}`);
+          if (input && valSpan) {
+            const v = Math.round(state.params[cfg.key] || 0);
+            input.value = v;
+            valSpan.textContent = `${v}${cfg.unit}`;
+          }
+        });
+      }
+
+      /* ===================================================================
+       * 7. LOOP RENDER REAL-TIME & KONTROL PEMUTAR
+       * =================================================================== */
+      function getEffectiveSplitPos() {
+        if (state.isExporting) return 0.0; // Ekspor selalu 100% Jernih
+        if (state.isHoldingOriginal) return 1.0; // Tahan lihat asli = 100% Asli
+        return state.splitEnabled ? state.splitPos : 0.0;
+      }
+
+      function renderCurrentFrame() {
+        if (!state.isLoaded) return;
+        renderer.render(el.sourceVideo, state.params, getEffectiveSplitPos());
+      }
+
+      function startRenderLoop() {
+        cancelAnimationFrame(state.rafId);
+        const tick = () => {
+          if (state.isLoaded && (!el.sourceVideo.paused || state.isExporting)) {
+            renderCurrentFrame();
+            updateTransportUI();
+          }
+          state.rafId = requestAnimationFrame(tick);
+        };
+        state.rafId = requestAnimationFrame(tick);
+      }
+
+      function updateTransportUI() {
+        const video = el.sourceVideo;
+        if (!state.duration) return;
+        const pct = (video.currentTime / state.duration) * 100;
+        el.seekBar.value = isFinite(pct) ? pct : 0;
+        el.timeCurrent.textContent = formatTime(video.currentTime);
+      }
+
+      function syncPlayButtons() {
+        const playing = !el.sourceVideo.paused && !el.sourceVideo.ended;
+        state.isPlaying = playing;
+        el.iconPlay.classList.toggle('hidden', playing);
+        el.iconPause.classList.toggle('hidden', !playing);
+        el.centerPlayBtn.classList.toggle('hidden', playing || state.isExporting);
+      }
+
+      async function togglePlayPause() {
+        if (!state.isLoaded || state.isExporting) return;
+        const video = el.sourceVideo;
+        ensureAudioContextConnectedForPreview();
+
+        if (video.paused || video.ended) {
+          if (video.ended) video.currentTime = 0;
+          try {
+            if (state.audioCtx && state.audioCtx.state === 'suspended') {
+              await state.audioCtx.resume();
+            }
+            await video.play();
+          } catch (err) {
+            console.warn('Gagal memutar video:', err);
+          }
+        } else {
+          video.pause();
+        }
+        syncPlayButtons();
+      }
+
+      /* ===================================================================
+       * 8. INTERAKSI SPLIT-SCREEN (GESER BEFORE / AFTER)
+       * =================================================================== */
+      function updateSplitVisuals() {
+        const active = state.splitEnabled && !state.isHoldingOriginal && !state.isExporting;
+        el.splitDivider.classList.toggle('hidden', !active);
+        el.splitLabels.classList.toggle('hidden', !active);
+        el.holdOriginalBadge.classList.toggle('hidden', !state.isHoldingOriginal);
+
+        if (active) {
+          // Hitung posisi relatif terhadap kotak canvas agar presisi di video potret maupun lanskap
+          const stageRect = el.previewStage.getBoundingClientRect();
+          const canvasRect = el.glCanvas.getBoundingClientRect();
+          if (stageRect.width > 0 && canvasRect.width > 0) {
+            const offsetLeft = canvasRect.left - stageRect.left;
+            const dividerPx = offsetLeft + canvasRect.width * state.splitPos;
+            el.splitDivider.style.left = `${dividerPx}px`;
+          } else {
+            el.splitDivider.style.left = `${state.splitPos * 100}%`;
+          }
+        }
+
+        el.splitToggleText.textContent = state.splitEnabled ? 'Split: Aktif' : 'Split: Mati';
+        el.btnToggleSplit.classList.toggle('bg-brand-500/15', state.splitEnabled);
+        el.btnToggleSplit.classList.toggle('border-brand-400/40', state.splitEnabled);
+        el.btnToggleSplit.classList.toggle('text-brand-300', state.splitEnabled);
+        el.btnToggleSplit.classList.toggle('bg-surface-800', !state.splitEnabled);
+        el.btnToggleSplit.classList.toggle('border-white/10', !state.splitEnabled);
+        el.btnToggleSplit.classList.toggle('text-slate-300', !state.splitEnabled);
+
+        renderCurrentFrame();
+      }
+
+      function setupSplitDrag() {
+        let dragging = false;
+
+        const updateFromClientX = (clientX) => {
+          const rect = el.glCanvas.getBoundingClientRect();
+          if (rect.width <= 0) return;
+          const ratio = (clientX - rect.left) / rect.width;
+          state.splitPos = clamp(ratio, 0.04, 0.96);
+          updateSplitVisuals();
+        };
+
+        // Mouse events
+        el.splitDivider.addEventListener('mousedown', (e) => {
+          e.preventDefault();
+          dragging = true;
+        });
+        window.addEventListener('mousemove', (e) => {
+          if (!dragging) return;
+          updateFromClientX(e.clientX);
+        });
+        window.addEventListener('mouseup', () => {
+          dragging = false;
+        });
+
+        // Touch events (passive: false agar halaman HP tidak ikut bergulir saat menggeser)
+        el.splitDivider.addEventListener('touchstart', (e) => {
+          e.preventDefault();
+          dragging = true;
+        }, { passive: false });
+
+        window.addEventListener('touchmove', (e) => {
+          if (!dragging || !e.touches.length) return;
+          e.preventDefault();
+          updateFromClientX(e.touches[0].clientX);
+        }, { passive: false });
+
+        window.addEventListener('touchend', () => {
+          dragging = false;
+        });
+        window.addEventListener('resize', () => {
+          if (state.isLoaded) updateSplitVisuals();
+        });
+      }
+
+      /* ===================================================================
+       * 9. UNGGAH & MUAT VIDEO DARI GALERI
+       * =================================================================== */
+      function handleFileSelected(file) {
+        if (!file) return;
+        if (!file.type.startsWith('video/')) {
+          showToast('Harap pilih file video (MP4, MOV, WebM)', 'error');
+          return;
+        }
+
+        // Bersihkan memori URL sebelumnya
+        if (state.videoUrl) URL.revokeObjectURL(state.videoUrl);
+        if (state.resultUrl) {
+          URL.revokeObjectURL(state.resultUrl);
+          state.resultUrl = null;
+        }
+
+        state.videoFile = file;
+        state.videoUrl = URL.createObjectURL(file);
+        state.isLoaded = false;
+
+        const video = el.sourceVideo;
+        video.pause();
+        video.muted = false;
+        video.volume = 1.0;
+        video.src = state.videoUrl;
+        video.load();
+
+        // Pindah ke layar editor
+        el.uploadScreen.classList.add('hidden');
+        el.editorScreen.classList.remove('hidden');
+        el.bottomExportBar.classList.remove('hidden');
+        el.btnChangeVideo.classList.remove('hidden');
+        el.btnChangeVideo.classList.add('inline-flex');
+        el.analyzingOverlay.classList.remove('hidden');
+      }
+
+      function computePreviewSize(vw, vh) {
+        // Resolusi pratinjau optimal agar GPU HP bekerja sangat halus 60fps
+        const maxSide = 960;
+        const scale = Math.min(1, maxSide / Math.max(vw, vh));
+        return {
+          width: makeEven(vw * scale),
+          height: makeEven(vh * scale),
+        };
+      }
+
+      function computeExportSize(vw, vh, quality) {
+        if (quality === 'original') {
+          return { width: makeEven(vw), height: makeEven(vh) };
+        }
+        const targetShort = quality === '720p' ? 720 : 1080;
+        const shortSide = Math.min(vw, vh);
+        // Jangan upscale melebihi 1.35x resolusi asli agar tidak membebani memori HP tanpa manfaat
+        const scale = Math.min(1.35, targetShort / shortSide);
+        return {
+          width: makeEven(vw * scale),
+          height: makeEven(vh * scale),
+        };
+      }
+
+      el.sourceVideo.addEventListener('loadedmetadata', () => {
+        const video = el.sourceVideo;
+        state.videoWidth = video.videoWidth || 720;
+        state.videoHeight = video.videoHeight || 1280;
+        state.duration = video.duration || 0;
+
+        const prevSize = computePreviewSize(state.videoWidth, state.videoHeight);
+        renderer.resize(prevSize.width, prevSize.height);
+
+        el.timeTotal.textContent = formatTime(state.duration);
+        el.timeCurrent.textContent = '00:00';
+        el.videoMetaInfo.textContent = `${state.videoWidth}×${state.videoHeight} • ${formatTime(state.duration)} • ${formatSize(state.videoFile?.size)}`;
+      });
+
+      el.sourceVideo.addEventListener('loadeddata', async () => {
+        if (state.isLoaded) return;
+        state.isLoaded = true;
+        syncPlayButtons();
+        startRenderLoop();
+
+        // Tunggu layout selesai lalu posisikan garis split dengan tepat
+        requestAnimationFrame(() => updateSplitVisuals());
+
+        // Otomatis analisis histogram frame & aktifkan Auto Jernih!
+        await runAutoEnhance(true);
+        requestAnimationFrame(() => updateSplitVisuals());
+      });
+
+      el.sourceVideo.addEventListener('play', syncPlayButtons);
+      el.sourceVideo.addEventListener('pause', () => {
+        syncPlayButtons();
+        renderCurrentFrame();
+      });
+      el.sourceVideo.addEventListener('ended', () => {
+        if (!state.isExporting) {
+          syncPlayButtons();
+        }
+      });
+
+      /* ===================================================================
+       * 10. AUDIO PASS-THROUGH ASLI (WEB AUDIO API) & EKSPOR VIDEO
+       * =================================================================== */
+      function initWebAudioIfNeeded() {
+        if (state.audioCtx) return;
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+
+        state.audioCtx = new AudioCtx();
+        // createMediaElementSource hanya boleh dipanggil 1x seumur hidup elemen <video>
+        state.audioSource = state.audioCtx.createMediaElementSource(el.sourceVideo);
+        state.audioSilentGain = state.audioCtx.createGain();
+        state.audioSilentGain.gain.value = 0.0;
+        state.audioSilentGain.connect(state.audioCtx.destination);
+      }
+
+      function ensureAudioContextConnectedForPreview() {
+        if (!state.audioCtx || !state.audioSource) return;
+        try {
+          state.audioSource.disconnect();
+          state.audioSource.connect(state.audioCtx.destination);
+        } catch (e) {
+          // Abaikan jika belum terkoneksi
+        }
+      }
+
+      function detectBestMimeType() {
+        if (typeof MediaRecorder === 'undefined') return null;
+        const candidates = [
+          { mime: 'video/mp4;codecs=avc1.42E01E,mp4a.40.2', ext: 'mp4', label: 'MP4 (H.264)' },
+          { mime: 'video/mp4;codecs=h264,aac',             ext: 'mp4', label: 'MP4 (H.264)' },
+          { mime: 'video/mp4',                             ext: 'mp4', label: 'MP4' },
+          { mime: 'video/webm;codecs=vp9,opus',            ext: 'webm', label: 'WebM (VP9)' },
+          { mime: 'video/webm;codecs=vp8,opus',            ext: 'webm', label: 'WebM (VP8)' },
+          { mime: 'video/webm',                            ext: 'webm', label: 'WebM' },
+        ];
+        for (const c of candidates) {
+          if (MediaRecorder.isTypeSupported(c.mime)) return c;
+        }
+        return { mime: '', ext: 'webm', label: 'Video' };
+      }
+
+      async function requestScreenWakeLock() {
+        try {
+          if ('wakeLock' in navigator) {
+            state.wakeLock = await navigator.wakeLock.request('screen');
+          }
+        } catch (e) {
+          // Tidak masalah jika browser tidak mendukung WakeLock
+        }
+      }
+
+      function releaseScreenWakeLock() {
+        if (state.wakeLock) {
+          state.wakeLock.release().catch(() => {});
+          state.wakeLock = null;
+        }
+      }
+
+      async function startExportProcess() {
+        if (!state.isLoaded || state.isExporting) return;
+
+        const formatInfo = detectBestMimeType();
+        if (!formatInfo) {
+          showToast('Browser Anda belum mendukung perekaman video MediaRecorder.', 'error');
+          return;
+        }
+
+        const video = el.sourceVideo;
+        video.pause();
+
+        state.isExporting = true;
+        state.cancelRequested = false;
+        state.recordedChunks = [];
+        state.exportStartTime = performance.now();
+
+        // Tampilkan modal progres
+        el.exportModal.classList.remove('hidden');
+        el.exportProgressView.classList.remove('hidden');
+        el.exportDoneView.classList.add('hidden');
+        el.exportProgressBar.style.width = '0%';
+        el.exportPercentText.textContent = '0%';
+        el.exportTimeProgress.textContent = `00:00 / ${formatTime(state.duration)}`;
+        el.exportEtaText.textContent = 'Menyiapkan mesin ekspor...';
+
+        await requestScreenWakeLock();
+
+        try {
+          // 1. Siapkan Web Audio API untuk meneruskan suara asli 100% tanpa efek/gema
+          initWebAudioIfNeeded();
+          const combinedTracks = [];
+
+          // 2. Ubah resolusi canvas sesuai kualitas ekspor pilihan
+          const expSize = computeExportSize(state.videoWidth, state.videoHeight, state.quality);
+          renderer.resize(expSize.width, expSize.height);
+          updateSplitVisuals();
+
+          // Seek ke awal video (0 detik)
+          await seekVideo(video, 0);
+          renderCurrentFrame();
+
+          // 3. Tangkap stream video dari canvas WebGL (30 FPS stabil untuk HP)
+          const canvasStream = el.glCanvas.captureStream(30);
+          canvasStream.getVideoTracks().forEach((t) => combinedTracks.push(t));
+
+          // 4. Route audio asli ke MediaStreamDestination (tanpa suara keluar speaker)
+          if (state.audioCtx && state.audioSource) {
+            await state.audioCtx.resume();
+            state.exportAudioDest = state.audioCtx.createMediaStreamDestination();
+            state.audioSource.disconnect();
+            // Kirim sinyal audio asli penuh (gain 1.0) ke rekaman
+            state.audioSource.connect(state.exportAudioDest);
+            // Koneksi hening ke destination agar clock audio browser tetap aktif stabil
+            state.audioSource.connect(state.audioSilentGain);
+
+            state.exportAudioDest.stream.getAudioTracks().forEach((t) => combinedTracks.push(t));
+          }
+
+          const finalStream = new MediaStream(combinedTracks);
+
+          // Tentukan bitrate video proporsional agar hasil tajam dan jernih
+          const pixels = expSize.width * expSize.height;
+          const videoBitsPerSecond = pixels >= 1920 * 1000 ? 7500000 : pixels >= 1280 * 700 ? 4800000 : 3200000;
+
+          const recorderOpts = {
+            videoBitsPerSecond,
+            audioBitsPerSecond: 128000,
+          };
+          if (formatInfo.mime) {
+            recorderOpts.mimeType = formatInfo.mime;
+          }
+
+          const recorder = new MediaRecorder(finalStream, recorderOpts);
+          state.mediaRecorder = recorder;
+
+          recorder.ondataavailable = (ev) => {
+            if (ev.data && ev.data.size > 0) {
+              state.recordedChunks.push(ev.data);
+            }
+          };
+
+          const exportFinishedPromise = new Promise((resolve, reject) => {
+            recorder.onstop = () => resolve();
+            recorder.onerror = (err) => reject(err.error || new Error('Gagal merekam video'));
+          });
+
+          // Mulai merekam dalam potongan 300ms agar hemat RAM HP pada video panjang
+          recorder.start(300);
+
+          // Update progress selama video diputar dari awal sampai akhir
+          const onTimeUpdate = () => {
+            if (!state.isExporting) return;
+            const cur = video.currentTime;
+            const dur = Math.max(0.1, state.duration);
+            const pct = clamp((cur / dur) * 100, 0, 99.5);
+            el.exportProgressBar.style.width = `${pct.toFixed(1)}%`;
+            el.exportPercentText.textContent = `${Math.round(pct)}%`;
+            el.exportTimeProgress.textContent = `${formatTime(cur)} / ${formatTime(dur)}`;
+
+            const remainingSec = Math.max(0, dur - cur);
+            el.exportEtaText.textContent = `Sisa ± ${formatTime(remainingSec)}`;
+          };
+
+          // Gunakan requestVideoFrameCallback bila tersedia agar sinkronisasi frame sangat presisi
+          let rvfcActive = true;
+          const pumpVideoFrame = () => {
+            if (!rvfcActive || !state.isExporting) return;
+            renderCurrentFrame();
+            if ('requestVideoFrameCallback' in video) {
+              video.requestVideoFrameCallback(pumpVideoFrame);
+            }
+          };
+
+          const onEndedExport = () => {
+            rvfcActive = false;
+            if (recorder.state === 'recording') {
+              renderCurrentFrame();
+              recorder.stop();
+            }
+          };
+
+          video.addEventListener('timeupdate', onTimeUpdate);
+          video.addEventListener('ended', onEndedExport, { once: true });
+
+          video.muted = false;
+          video.volume = 1.0;
+          video.playbackRate = 1.0;
+
+          if ('requestVideoFrameCallback' in video) {
+            video.requestVideoFrameCallback(pumpVideoFrame);
+          }
+
+          await video.play();
+          await exportFinishedPromise;
+
+          // Lepas listener sementara
+          video.removeEventListener('timeupdate', onTimeUpdate);
+          video.removeEventListener('ended', onEndedExport);
+          rvfcActive = false;
+
+          // Jika dibatalkan oleh pengguna
+          if (state.cancelRequested) {
+            cleanupAfterExport();
+            el.exportModal.classList.add('hidden');
+            showToast('Proses ekspor dibatalkan', 'info');
+            return;
+          }
+
+          // Susun file hasil
+          el.exportProgressBar.style.width = '100%';
+          el.exportPercentText.textContent = '100%';
+
+          const blobType = formatInfo.mime || 'video/webm';
+          const resultBlob = new Blob(state.recordedChunks, { type: blobType });
+          if (!resultBlob || resultBlob.size === 0) {
+            throw new Error('Hasil rekaman kosong. Coba pilih kualitas 720p Cepat.');
+          }
+
+          if (state.resultUrl) URL.revokeObjectURL(state.resultUrl);
+          state.resultBlob = resultBlob;
+          state.resultMimeType = blobType.split(';')[0] || 'video/webm';
+          state.resultUrl = URL.createObjectURL(resultBlob);
+
+          // Siapkan nama file unduhan
+          const origName = (state.videoFile?.name || 'video').replace(/\.[^/.]+$/, '');
+          const downloadName = `${origName}_jernih.${formatInfo.ext}`;
+          state.resultFileName = downloadName;
+
+          el.resultPreviewVideo.src = state.resultUrl;
+          el.exportResultMeta.textContent = `${formatInfo.label} • ${expSize.width}×${expSize.height} • ${formatSize(resultBlob.size)} • Suara Asli Utuh`;
+
+          cleanupAfterExport();
+
+          // Tampilkan layar selesai
+          el.exportProgressView.classList.add('hidden');
+          el.exportDoneView.classList.remove('hidden');
+          showToast('Video jernih siap disimpan!', 'success');
+
+        } catch (err) {
+          console.error('Error saat ekspor:', err);
+          cleanupAfterExport();
+          el.exportModal.classList.add('hidden');
+          showToast(err.message || 'Gagal mengekspor video. Coba kualitas 720p Cepat.', 'error');
+        }
+      }
+
+      /**
+       * Menangani pengunduhan file video dengan beberapa jalur cadangan untuk browser HP & iframe
+       */
+      async function handleDownloadResult() {
+        if (!state.resultBlob || state.resultBlob.size === 0) {
+          showToast('File video belum tersedia. Silakan proses ulang.', 'error');
+          return;
+        }
+
+        // Jalur 1: File System Access API (jika didukung browser modern)
+        if (typeof window.showSaveFilePicker === 'function') {
+          try {
+            const ext = state.resultFileName.endsWith('.mp4') ? '.mp4' : '.webm';
+            const handle = await window.showSaveFilePicker({
+              suggestedName: state.resultFileName,
+              types: [{
+                description: 'Video Jernih',
+                accept: { [state.resultMimeType]: [ext] },
+              }],
+            });
+            const writable = await handle.createWritable();
+            await writable.write(state.resultBlob);
+            await writable.close();
+            showToast('Video berhasil disimpan ke penyimpanan!', 'success');
+            return;
+          } catch (err) {
+            if (err && err.name === 'AbortError') return;
+            // Lanjut ke jalur 2 jika ditolak oleh iframe sandbox
+          }
+        }
+
+        // Jalur 2: Pemicu <a> download terprogram dengan Blob octet-stream agar browser HP memaksa unduh
+        try {
+          const forceDownloadBlob = new Blob([state.resultBlob], { type: 'application/octet-stream' });
+          const tempUrl = URL.createObjectURL(forceDownloadBlob);
+          const link = document.createElement('a');
+          link.style.display = 'none';
+          link.href = tempUrl;
+          link.download = state.resultFileName;
+          link.rel = 'noopener noreferrer';
+          document.body.appendChild(link);
+          link.click();
+
+          // Tunda pembersihan agar browser HP sempat menangkap request unduhan
+          setTimeout(() => {
+            link.remove();
+            URL.revokeObjectURL(tempUrl);
+          }, 4000);
+
+          showToast('Mengunduh... Jika tidak muncul, pakai tombol "Bagikan / Simpan" atau titik tiga (⋮) di video.', 'info');
+        } catch (err) {
+          console.warn('Unduhan langsung gagal, mencoba Share API:', err);
+          handleShareResult();
+        }
+      }
+
+      /**
+       * Menangani simpan/kirim langsung via menu native Share HP (Android & iOS)
+       */
+      async function handleShareResult() {
+        if (!state.resultBlob || state.resultBlob.size === 0) {
+          showToast('File video belum tersedia.', 'error');
+          return;
+        }
+
+        try {
+          const videoFile = new File([state.resultBlob], state.resultFileName, {
+            type: state.resultMimeType,
+          });
+
+          if (navigator.canShare && navigator.canShare({ files: [videoFile] })) {
+            await navigator.share({
+              files: [videoFile],
+              title: state.resultFileName,
+              text: 'Video hasil penjernihan JernihVid',
+            });
+            showToast('Berhasil dibagikan / disimpan!', 'success');
+            return;
+          }
+          showToast('Menu Bagikan tidak didukung di jendela ini. Coba "Buka Tab Baru" atau tekan titik tiga (⋮) pada video.', 'error');
+        } catch (err) {
+          if (err && err.name === 'AbortError') return;
+          showToast('Tidak bisa membuka menu Bagikan di jendela Preview. Buka file jernihvid.html langsung di Chrome HP.', 'error');
+        }
+      }
+
+      /**
+       * Membuka video hasil di tab baru agar tombol Download bawaan browser bisa dipakai
+       */
+      function handleOpenNewTab() {
+        if (!state.resultUrl) {
+          showToast('File video belum tersedia.', 'error');
+          return;
+        }
+        const win = window.open(state.resultUrl, '_blank', 'noopener,noreferrer');
+        if (!win) {
+          showToast('Pop-up diblokir. Tekan ikon titik tiga (⋮) di pojok pemutar video hasil lalu pilih Download.', 'error');
+        }
+      }
+
+      function cleanupAfterExport() {
+        state.isExporting = false;
+        releaseScreenWakeLock();
+
+        const video = el.sourceVideo;
+        video.pause();
+
+        // Kembalikan audio ke speaker untuk pratinjau normal
+        ensureAudioContextConnectedForPreview();
+
+        // Kembalikan resolusi canvas ke ukuran pratinjau ringan
+        const prevSize = computePreviewSize(state.videoWidth, state.videoHeight);
+        renderer.resize(prevSize.width, prevSize.height);
+        syncPlayButtons();
+        updateSplitVisuals();
+      }
+
+      function cancelExportProcess() {
+        if (!state.isExporting) return;
+        state.cancelRequested = true;
+        el.sourceVideo.pause();
+        if (state.mediaRecorder && state.mediaRecorder.state === 'recording') {
+          try {
+            state.mediaRecorder.stop();
+          } catch (e) {}
+        }
+      }
+
+      /* ===================================================================
+       * 11. EVENT LISTENERS UI
+       * =================================================================== */
+      function updateQualityUI() {
+        el.qualitySelector.querySelectorAll('.quality-btn').forEach((btn) => {
+          const active = btn.dataset.quality === state.quality;
+          btn.classList.toggle('bg-brand-500/15', active);
+          btn.classList.toggle('border-brand-400', active);
+          btn.classList.toggle('text-brand-300', active);
+          btn.classList.toggle('bg-surface-800', !active);
+          btn.classList.toggle('border-white/10', !active);
+          btn.classList.toggle('text-slate-300', !active);
+        });
+      }
+
+      // Trigger pilih file
+      el.dropZone.addEventListener('click', () => el.fileInput.click());
+      el.dropZone.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          el.fileInput.click();
+        }
+      });
+      el.btnChangeVideo.addEventListener('click', () => {
+        if (state.isExporting) return;
+        el.fileInput.value = '';
+        el.fileInput.click();
+      });
+      el.fileInput.addEventListener('change', (e) => {
+        if (e.target.files && e.target.files[0]) {
+          handleFileSelected(e.target.files[0]);
+        }
+      });
+
+      // Drag & Drop support (untuk pengguna tablet/desktop juga)
+      el.dropZone.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        el.dropZone.classList.add('border-brand-400', 'bg-surface-800');
+      });
+      el.dropZone.addEventListener('dragleave', () => {
+        el.dropZone.classList.remove('border-brand-400', 'bg-surface-800');
+      });
+      el.dropZone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        el.dropZone.classList.remove('border-brand-400', 'bg-surface-800');
+        if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+          handleFileSelected(e.dataTransfer.files[0]);
+        }
+      });
+
+      // Kontrol Play/Pause & Seek
+      el.btnPlayPause.addEventListener('click', togglePlayPause);
+      el.centerPlayBtn.addEventListener('click', togglePlayPause);
+      el.glCanvas.addEventListener('click', togglePlayPause);
+
+      el.seekBar.addEventListener('input', () => {
+        if (!state.isLoaded || state.isExporting) return;
+        const target = (Number(el.seekBar.value) / 100) * state.duration;
+        el.sourceVideo.currentTime = target;
+        el.timeCurrent.textContent = formatTime(target);
+      });
+      el.sourceVideo.addEventListener('seeked', () => {
+        if (!state.isExporting) renderCurrentFrame();
+      });
+
+      // Split-Screen & Tahan Lihat Asli
+      el.btnToggleSplit.addEventListener('click', () => {
+        state.splitEnabled = !state.splitEnabled;
+        updateSplitVisuals();
+      });
+
+      const startHoldOriginal = (e) => {
+        e.preventDefault();
+        state.isHoldingOriginal = true;
+        updateSplitVisuals();
+      };
+      const endHoldOriginal = () => {
+        if (!state.isHoldingOriginal) return;
+        state.isHoldingOriginal = false;
+        updateSplitVisuals();
+      };
+      el.btnHoldOriginal.addEventListener('mousedown', startHoldOriginal);
+      el.btnHoldOriginal.addEventListener('touchstart', startHoldOriginal, { passive: false });
+      window.addEventListener('mouseup', endHoldOriginal);
+      window.addEventListener('touchend', endHoldOriginal);
+      window.addEventListener('touchcancel', endHoldOriginal);
+
+      // Preset Cepat
+      el.presetList.addEventListener('click', (e) => {
+        const btn = e.target.closest('.preset-btn');
+        if (!btn) return;
+        applyPreset(btn.dataset.preset, true);
+      });
+      el.btnReanalyze.addEventListener('click', () => runAutoEnhance(false));
+
+      // Accordion Manual
+      el.btnToggleManual.addEventListener('click', () => {
+        const hidden = el.manualPanel.classList.toggle('hidden');
+        el.manualChevron.classList.toggle('rotate-180', !hidden);
+      });
+      el.btnResetAuto.addEventListener('click', () => applyPreset('auto', true));
+      el.btnResetZero.addEventListener('click', () => applyPreset('original', true));
+
+      // Pilih Kualitas
+      el.qualitySelector.addEventListener('click', (e) => {
+        const btn = e.target.closest('.quality-btn');
+        if (!btn) return;
+        state.quality = btn.dataset.quality;
+        updateQualityUI();
+      });
+
+      // Ekspor & Modal Hasil
+      el.btnStartExport.addEventListener('click', startExportProcess);
+      el.btnCancelExport.addEventListener('click', cancelExportProcess);
+      el.btnDownloadResult.addEventListener('click', handleDownloadResult);
+      el.btnShareResult.addEventListener('click', handleShareResult);
+      el.btnOpenNewTab.addEventListener('click', handleOpenNewTab);
+      el.btnCloseResult.addEventListener('click', () => {
+        el.resultPreviewVideo.pause();
+        el.exportModal.classList.add('hidden');
+      });
+
+      /* ===================================================================
+       * 12. INISIALISASI AWAL
+       * =================================================================== */
+      buildManualSliders();
+      setupSplitDrag();
+      updateQualityUI();
+    })();
+  </script>
+</body>
+</html>
+```
